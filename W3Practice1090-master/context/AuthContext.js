@@ -4,31 +4,49 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [userData,setUserData] = useState(null);
+  const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(()=> {
+  useEffect(() => {
     const loadUser = async () => {
-      const data = await AsyncStorage.getItem("userData");
-      if (data) setUserData(JSON.parse(data));
-      setLoading(false);
+      try {
+        const data = await AsyncStorage.getItem("userData");
+        if (data) {
+          setUserData(JSON.parse(data));
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
     };
     loadUser();
-  },[]);
+  }, []);
 
   const login = async (data) => {
     if (!data) return;
-    setUserData(data);
-    await AsyncStorage.setItem("userData", JSON.stringify(data)); // simpan
+    
+    // Pastikan data memiliki field yang diperlukan
+    const userWithFields = {
+      nimMhs: data.mhsNim,  // Untuk entity Presensi
+      mhsNim: data.mhsNim,  // Untuk entity User
+      nama: data.mhsName,
+      mhsName: data.mhsName,
+      prodi: data.prodi,
+      ...data
+    };
+    
+    setUserData(userWithFields);
+    await AsyncStorage.setItem("userData", JSON.stringify(userWithFields));
   };
 
   const logout = async () => {
     setUserData(null);
-    await AsyncStorage.removeItem("userData"); // hapus
+    await AsyncStorage.removeItem("userData");
   };
 
   return (
-    <AuthContext.Provider value={{ userData, login, logout,loading }}>
+    <AuthContext.Provider value={{ userData, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
